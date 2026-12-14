@@ -59,9 +59,10 @@ A **function approximator** instead stores a parameter vector $w_t\in\mathbb R^d
 A **feature map** specifies numerical descriptors of the input:
 
 $$
-\phi:\{(x,a):x\in\mathcal X,\ a\in\mathcal A(x)\}\longrightarrow\mathbb R^d,
-\qquad
+\begin{gathered}
+\phi:\{(x,a):x\in\mathcal X,\ a\in\mathcal A(x)\}\longrightarrow\mathbb R^d,\\
 \phi(x,a)=(\phi_1(x,a),\ldots,\phi_d(x,a))^\top.
+\end{gathered}
 $$
 
 Each $\phi_j$ is a chosen real-valued function. A linear value approximator combines its outputs as
@@ -76,8 +77,10 @@ The model is linear **in the weights**. Its features may be nonlinear functions 
 For the room table, choose
 
 $$
-\phi(x,a)=\bigl(1,\mathbf 1\{x=\mathrm C\},\mathbf 1\{a=\mathrm{exit}\}\bigr)^\top,
-\qquad w_t=(2,3,-1)^\top,
+\begin{aligned}
+\phi(x,a)&=\bigl(1,\mathbf 1\{x=\mathrm C\},\mathbf 1\{a=\mathrm{exit}\}\bigr)^\top,\\
+w_t&=(2,3,-1)^\top,
+\end{aligned}
 $$
 
 where $\mathbf 1\{E\}$ is $1$ when statement $E$ holds and $0$ otherwise. At $(\mathrm B,\mathrm{exit})$, the feature vector is $(1,0,1)^\top$, so the prediction is $2+0-1=1$. These three weights reproduce all six displayed entries. This works because the particular table has structure that these features capture.
@@ -92,13 +95,7 @@ $$
 
 If there are $S$ states and exactly $A$ available actions at each state, then $N=SA$. A coordinate corresponds to one complete pair, not separately to a state and an action.
 
-For the six-entry room table, order the coordinates as
-
-$$
-(\mathrm A,\mathrm{wait}),\ (\mathrm A,\mathrm{exit}),\
-(\mathrm B,\mathrm{wait}),\ (\mathrm B,\mathrm{exit}),\
-(\mathrm C,\mathrm{wait}),\ (\mathrm C,\mathrm{exit}).
-$$
+For the six-entry room table, order the coordinates by room A, B, C, with wait first and exit second in each room. The first two coordinates represent $(\mathrm A,\mathrm{wait})$ and $(\mathrm A,\mathrm{exit})$, and the next two represent the same actions in room B.
 
 Under this one-hot representation, the weight vector now has six coordinates: $w_t=(2,1,2,1,5,4)^\top$ reproduces the displayed table. The query $(\mathrm B,\mathrm{exit})$ has feature vector $(0,0,0,1,0,0)^\top$. Its dot product with $w_t$ returns $w_{t,4}=1$, exactly as a lookup retrieves the fourth stored entry. Setting each weight to the desired entry represents any table. Thus tabular representation is a special case of linear function approximation, using $d=N$ parameters and providing no compression.
 
@@ -119,9 +116,17 @@ $$
 
 Changing a shared weight changes several predictions together. This can transfer information between related inputs. It also prevents fitting targets that distinguish inputs the features identify. For example, targets $1$ and $3$ at $(\mathrm A,\mathrm{exit})$ and $(\mathrm B,\mathrm{exit})$ cannot both be represented by this feature map. We must therefore distinguish choosing the function family from choosing the best weights within that family.
 
+**A restriction can be less obvious than identical features.** In the same room example the exit feature adds the same coefficient at every room. For any weights,
+
+$$
+\widehat Q_t(x,\mathrm{exit})-\widehat Q_t(x,\mathrm{wait})=w_{t,3}.
+$$
+
+Subtracting cancels the intercept and the room feature. The displayed table satisfies this restriction because every gap is $-1$. Changing only the exit entry in room C from $4$ to $6$ would require a gap of $+1$ there while keeping $-1$ elsewhere. No choice of weights could do that.
+
 ## Fitting fixed targets by least squares {#least-squares}
 
-For now, fix one stage and omit $t$. Suppose we are given $n$ design pairs and target labels $(x_i,a_i,y_i)$, for $i=1,\ldots,n$. The index $i$ identifies a data row; different rows can share a state, an action, or even the entire pair. It does not enumerate a Cartesian product. Write $\phi_i=\phi(x_i,a_i)\in\mathbb R^d$.
+For now, fix one stage and omit $t$. Suppose we are given $n$ design pairs and target labels $(x_i,a_i,y_i)$, for $i=1,\ldots,n$. The index $i$ identifies a data row. Different rows can share a state, an action, or even the entire pair. Write $\phi_i=\phi(x_i,a_i)\in\mathbb R^d$ for the **whole feature vector** at row $i$. We use $(\phi_i)_j$ for its $j$th component.
 
 During this fitting problem, the inputs, features, and targets are fixed. We adjust $w$ to change the predictions $\phi_i^\top w$. The targets are simply the numbers to be fitted; they need not be optimal values.
 
@@ -152,7 +157,14 @@ L(w)&=\|\Phi w-y\|_2^2+\lambda\|w\|_2^2\\
 \end{aligned}
 $$
 
-Since $\Phi^\top\Phi$ is symmetric, differentiation gives
+To differentiate, perturb just coefficient $w_j$. The prediction at row $i$ changes at rate $(\phi_i)_j$, so the chain rule gives
+
+$$
+\frac{\partial L}{\partial w_j}
+=2\sum_{i=1}^n(\phi_i^\top w-y_i)(\phi_i)_j+2\lambda w_j.
+$$
+
+The sum is the dot product of column $j$ of $\Phi$ with the residual vector. Stacking the $d$ derivatives gives
 
 $$
 \nabla L(w)=2\Phi^\top\Phi w-2\Phi^\top y+2\lambda w.
@@ -164,15 +176,15 @@ $$
 (\Phi^\top\Phi+\lambda I_d)\widehat w=\Phi^\top y,
 $$ {#eq-normal-equations}
 
-where $I_d$ is the $d\times d$ identity matrix.
+where $I_d$ is the $d\times d$ identity matrix. The coefficient matrix is $d\times d$ and the right-hand side has $d$ entries, one per weight. An unconstrained minimizer must satisfy these equations because a nonzero partial derivative would allow a small move in that coordinate to reduce the loss.
 
-A zero gradient is sufficient here, not just necessary. For any solution $\widehat w$ and any other vector $w$, expand the difference of the two objectives:
+**Why does a solution minimize the loss?** For any solution $\widehat w$, write an arbitrary competitor as $w=\widehat w+h$. Its residual is $(\Phi\widehat w-y)+\Phi h$. Expand each squared norm using $\|u+v\|_2^2=\|u\|_2^2+2u^\top v+\|v\|_2^2$ and cancel the terms already present in $L(\widehat w)$:
 
 $$
 \begin{aligned}
-L(w)-L(\widehat w)
-={}&\|\Phi(w-\widehat w)\|_2^2+\lambda\|w-\widehat w\|_2^2\\
-&+2(w-\widehat w)^\top
+L(\widehat w+h)-L(\widehat w)
+={}&\|\Phi h\|_2^2+\lambda\|h\|_2^2\\
+&+2h^\top
 [\Phi^\top(\Phi\widehat w-y)+\lambda\widehat w].
 \end{aligned}
 $$
@@ -201,7 +213,17 @@ $$
 =\Lambda^{-1}\sum_{i=1}^n\phi_i y_i.
 $$ {#eq-ridge-solution}
 
-When $\lambda=0$, this inverse formula requires $\Phi$ to have full column rank: its columns must be linearly independent. Equivalently, $\Phi v=0$ must imply $v=0$. Without full column rank, OLS still has a minimizer, but its weights need not be unique. The fitted prediction vector on the design rows is unique, because it is the closest point to $y$ in the column space of $\Phi$, as explained below. Different minimizing weights can disagree at other inputs.
+When $\lambda=0$, the same argument requires $\Phi$ to have **full column rank**. Indeed $v^\top\Phi^\top\Phi v=\|\Phi v\|_2^2$, which is positive for every nonzero $v$ exactly when the columns of $\Phi$ are linearly independent.
+
+**What if the inverse does not exist?** The normal equations still have a solution for OLS. To see this, let $A=\Phi^\top\Phi$. Its null space consists exactly of vectors $v$ with $\Phi v=0$ by the squared-norm identity above. Every such vector satisfies
+
+$$
+v^\top\Phi^\top y=(\Phi v)^\top y=0.
+$$
+
+Thus $\Phi^\top y$ is perpendicular to the null space of $A$. For a symmetric matrix this means it lies in the column space of $A$. Indeed, being perpendicular to every column means $A^\top v=0$, which here is $Av=0$. Hence $A\widehat w=\Phi^\top y$ is solvable. The loss expansion above proves any solution is a minimizer.
+
+If $v\ne0$ and $\Phi v=0$, then $\widehat w+cv$ gives exactly the same design predictions for every real $c$. For example, a single row $(1,0)$ with target $2$ leaves the second weight free. All vectors $(2,c)^\top$ fit perfectly but predict different values at a new row $(0,1)$. The fitted prediction vector on the design rows is unique, as the projection argument below shows.
 
 A numerical implementation normally solves the linear system rather than explicitly constructing an inverse. Ridge ensures uniqueness, but neither uniqueness nor invertibility establishes that the predictions are accurate.
 
@@ -263,13 +285,22 @@ $$
 \{\Phi w:w\in\mathbb R^d\}\subseteq\mathbb R^n.
 $$
 
+This also explains the dimension limit on linear approximation. If the rows enumerate all $N$ feasible pairs, the column space has dimension at most $d$. For $d<N$ it cannot equal all of $\mathbb R^N$, so some tables cannot be represented.
+
 With $\lambda=0$, the normal equations say
 
 $$
 \Phi^\top(\Phi\widehat w-y)=0.
 $$
 
-Thus the residual is orthogonal to every feature column and hence to every vector in their span. For any other candidate $\Phi w$, the difference $\Phi w-\Phi\widehat w$ belongs to this span. Expanding the squared distance and using orthogonality gives
+Thus the residual is orthogonal to every feature column and hence to every vector in their span. For any other candidate $\Phi w$, the difference $\Phi w-\Phi\widehat w$ belongs to this span. In the expansion of $\|\Phi w-y\|_2^2$, the cross term vanishes because
+
+$$
+(\Phi w-\Phi\widehat w)^\top(\Phi\widehat w-y)
+=(w-\widehat w)^\top\underbrace{\Phi^\top(\Phi\widehat w-y)}_{0}.
+$$
+
+What remains is the Pythagorean identity
 
 $$
 \|\Phi w-y\|_2^2
@@ -334,7 +365,7 @@ y_{ti}=r(x_{ti},a_{ti})+
 \sum_{x'}\mathcal P(x'\mid x_{ti},a_{ti})\widehat V_{t+1}(x').
 $$ {#eq-lsvi-target}
 
-The transition average is exact, but its input $\widehat V_{t+1}$ may be approximate. At the last decision, the input is the exact terminal function $g$.
+The transition average is exact, but its input $\widehat V_{t+1}$ may be approximate. At the last decision, the input is the exact terminal function $g$. We write $y_t(x,a)$ for the same backup evaluated at any feasible pair. Thus $y_{ti}=y_t(x_{ti},a_{ti})$ is one entry of the regression data.
 
 Next, write $\phi_{ti}=\phi(x_{ti},a_{ti})$ and fit one weight vector:
 
@@ -346,9 +377,10 @@ $$
 The targets are held fixed while varying the current-stage weights. They were constructed from $\widehat V_{t+1}$, not from the $w$ being optimized. The corresponding normal equations are
 
 $$
-\Lambda_t w_t=\sum_{i=1}^{n_t}\phi_{ti}y_{ti},
-\qquad
-\Lambda_t=\lambda I_d+\sum_{i=1}^{n_t}\phi_{ti}\phi_{ti}^\top.
+\begin{aligned}
+\Lambda_t&=\lambda I_d+\sum_{i=1}^{n_t}\phi_{ti}\phi_{ti}^\top,\\
+\Lambda_t w_t&=\sum_{i=1}^{n_t}\phi_{ti}y_{ti}.
+\end{aligned}
 $$
 
 Finally, define predictions at every feasible pair and choose actions:
@@ -508,12 +540,16 @@ $$
 The optimal policy works first. If the attempt succeeds, it works again; if it fails, it waits because completion is then impossible. Thus
 
 $$
-\underbrace{\widehat V_1(0)=4.8}_{\text{fitted prediction}},\qquad
-\underbrace{V_1^*(0)=4.6}_{\text{optimal return}},\qquad
-\underbrace{V_1^{\widehat\pi}(0)=4.4}_{\text{fitted policy's return}}.
+\begin{aligned}
+\widehat V_1(0)&=4.8 &&\text{fitted prediction},\\
+V_1^*(0)&=4.6 &&\text{optimal return},\\
+V_1^{\widehat\pi}(0)&=4.4 &&\text{fitted policy's return}.
+\end{aligned}
 $$
 
 The fitted policy loses $0.2$ in expected return: with probability $0.2$, it pays for a useless second work attempt after the first fails. Its fitted prediction is not its policy return, and need not lie below the optimal return.
+
+**Where did the stage-1 target $2$ go?** Trace the same pair $(0,w)$ through the calculation. The target $-1+0.8(3)+0.2(3)=2$ uses $\widehat V_2$. The regression then averages that target with $7.6$ from $(1,w)$ to produce $4.8$. To evaluate the chosen policy, the correct continuation after a first failure is $V_2^{\widehat\pi}(0)=-1$, while after success it is $V_2^{\widehat\pi}(1)=7$. Substituting gives $-1+0.8(7)+0.2(-1)=4.4$, agreeing with the path calculation.
 
 ![These three numbers answer different questions. In this example, the prediction exceeds the optimal return, while the fitted policy loses 0.2 because it works again after an initial failure. The displayed ordering is specific to this example.](../assets/notes/fitted-values-and-policy-return.svg){#fig-fitted-values-and-policy-return fig-alt="On a common value axis, the fitted policy has actual return 4.4, the optimal return is 4.6, and the fitted prediction is 4.8. The policy loss is 0.2; the prediction exceeds the optimal return by 0.2."}
 
@@ -527,9 +563,20 @@ $$
 w_t=(I_N^\top I_N)^{-1}I_N^\top y_t=y_t.
 $$
 
-Every computed target is preserved exactly. At stage $H$, the targets use $g$ and equal $Q_H^*$. Consequently $\widehat V_H=V_H^*$. Applying the same argument backward proves $\widehat Q_t=Q_t^*$ and $\widehat V_t=V_t^*$ at every stage. The feature dimension is now $N$, so there is no parameter saving.
+Every computed target is preserved exactly. To see why those targets are optimal, start at the boundary $\widehat V_{H+1}=g=V_{H+1}^*$. Suppose $\widehat V_{t+1}=V_{t+1}^*$. At every pair,
 
-All parts of this statement matter: one coordinate per pair, full coverage, exact targets, and no ridge penalty. For example, with the same identity design but $\lambda>0$, the fitted vector would be $y_t/(1+\lambda)$, which generally changes the targets.
+$$
+\begin{aligned}
+\widehat Q_t(x,a)
+&=y_t(x,a)\\
+&=r(x,a)+\sum_{x'}\mathcal P(x'\mid x,a)V_{t+1}^*(x')\\
+&=Q_t^*(x,a).
+\end{aligned}
+$$
+
+The first line follows from OLS with the identity design. The second uses the induction hypothesis in the exact model target. The third is @eq-exact-backward. Maximizing both sides gives $\widehat V_t=V_t^*$ and any maximizing action is optimal. This completes the backward induction. The feature dimension is now $N$, so there is no parameter saving.
+
+These conditions suffice for **arbitrary** tables. With the same identity design but $\lambda>0$, the fitted vector is $y_t/(1+\lambda)$, which generally differs from the target vector. Omitting one pair leaves its coordinate unconstrained by OLS. A smaller feature set can still recover exact DP on a particular model if it represents the required backups and the data determine the fit.
 
 ## How fitting errors propagate through LSVI {#error-bounds}
 
@@ -576,27 +623,34 @@ $$
 e_t=\max_x|\widehat V_t(x)-V_t^*(x)|.
 $$
 
-At every feasible pair, insert its own Bellman target between the fitted and optimal action values. The first difference below is the current fit's residual; the second comes from using approximate next-stage values in that target:
+**First bound the error inherited from stage $t+1$.** The exact and approximate backups have the same immediate reward and transition probabilities. Subtracting their definitions cancels the reward at each feasible pair:
 
 $$
 \begin{aligned}
-|\widehat Q_t(x,a)-Q_t^*(x,a)|
-&\leq|\widehat Q_t(x,a)-y_t(x,a)|+|y_t(x,a)-Q_t^*(x,a)|\\
-&\leq\varepsilon_t+
-\left|\sum_{x'}\mathcal P(x'\mid x,a)
+&|y_t(x,a)-Q_t^*(x,a)|\\
+&\quad=\left|\sum_{x'}\mathcal P(x'\mid x,a)
 [\widehat V_{t+1}(x')-V_{t+1}^*(x')]\right|\\
-&\leq\varepsilon_t+
-\sum_{x'}\mathcal P(x'\mid x,a)
+&\quad\leq\sum_{x'}\mathcal P(x'\mid x,a)
 |\widehat V_{t+1}(x')-V_{t+1}^*(x')|\\
-&\leq\varepsilon_t+
-\sum_{x'}\mathcal P(x'\mid x,a)e_{t+1}
-=\varepsilon_t+e_{t+1}.
+&\quad\leq\sum_{x'}\mathcal P(x'\mid x,a)e_{t+1}=e_{t+1}.
 \end{aligned}
 $$
 
-The first step is the triangle inequality. Rewards cancel in the difference between the two targets. The remaining steps use nonnegative probabilities, the uniform bound on the next-stage error, and probabilities summing to one.
+The triangle inequality moves the absolute value inside the sum because probabilities are nonnegative. Each term's absolute error is bounded by $e_{t+1}$, and the probabilities sum to one.
 
-For two sets of action scores, $|\max_a u_a-\max_a v_a|\leq\max_a|u_a-v_a|$. To recall why, set $D=\max_a|u_a-v_a|$. Every $u_a\leq v_a+D\leq\max_b v_b+D$, so $\max_a u_a\leq\max_b v_b+D$; exchanging the two sets gives the other direction. The maximizing actions need not coincide.
+**Now add the error from fitting the current targets.** Insert $y_t(x,a)$ and use the triangle inequality:
+
+$$
+\begin{aligned}
+&|\widehat Q_t(x,a)-Q_t^*(x,a)|\\
+&\quad\leq|\widehat Q_t(x,a)-y_t(x,a)|+|y_t(x,a)-Q_t^*(x,a)|\\
+&\quad\leq\varepsilon_t+e_{t+1}.
+\end{aligned}
+$$
+
+The first term uses @eq-uniform-residual and the second uses the calculation above. In the job example, at $(0,w)$ the signed error $4.8-4.6$ splits into $(4.8-2)+(2-4.6)$. The two errors almost cancel. Taking absolute values protects against the case when they reinforce one another.
+
+**Pass from scores to state values.** For two sets of action scores, $|\max_a u_a-\max_a v_a|\leq\max_a|u_a-v_a|$. To recall why, set $D=\max_a|u_a-v_a|$. Every $u_a\leq v_a+D\leq\max_b v_b+D$, so $\max_a u_a\leq\max_b v_b+D$. Exchanging the two sets gives the other direction. The maximizing actions need not coincide.
 
 Applying this inequality to the action values gives, for every state,
 
@@ -606,7 +660,17 @@ $$
 \leq\varepsilon_t+e_{t+1}.
 $$
 
-The right side does not depend on $x$, so $e_t\leq\varepsilon_t+e_{t+1}$. Both terminal functions equal $g$, hence $e_{H+1}=0$. Repeated substitution yields the following result.
+The right side does not depend on $x$, so taking the maximum over states gives $e_t\leq\varepsilon_t+e_{t+1}$.
+
+**Unroll the recursion.** Both terminal functions equal $g$, hence $e_{H+1}=0$ and $e_H\leq\varepsilon_H$. If the sum bound holds at $t+1$, then
+
+$$
+e_t\leq\varepsilon_t+e_{t+1}
+\leq\varepsilon_t+\sum_{s=t+1}^{H}\varepsilon_s
+=\sum_{s=t}^{H}\varepsilon_s.
+$$
+
+This proves the following result by backward induction.
 
 ::: {#thm-lsvi-value-error}
 ## Finite-horizon value error
@@ -648,7 +712,7 @@ $$
 :::
 
 ::: {.proof}
-Define $f_t=\max_x|\widehat V_t(x)-V_t^{\widehat\pi}(x)|$. At a fixed state, take $a=\widehat\pi_t(x)$. Greediness gives $\widehat V_t(x)=\widehat Q_t(x,a)$, while the policy Bellman equation gives
+**Compare the fit to the policy it selects.** Define $f_t=\max_x|\widehat V_t(x)-V_t^{\widehat\pi}(x)|$. At a fixed state, take $a=\widehat\pi_t(x)$. Greediness gives $\widehat V_t(x)=\widehat Q_t(x,a)$, while the policy Bellman equation gives
 
 $$
 V_t^{\widehat\pi}(x)=r(x,a)+\sum_{x'}\mathcal P(x'\mid x,a)V_{t+1}^{\widehat\pi}(x').
@@ -665,22 +729,22 @@ $$
 \end{aligned}
 $$
 
-Taking absolute values and averaging the uniform next-stage bound gives
+Both sides now concern the same action $a$, so this comparison needs no inequality between maxima. Taking absolute values and applying the triangle inequality gives
 
 $$
 \begin{aligned}
-|\widehat V_t(x)-V_t^{\widehat\pi}(x)|
-&\leq|\widehat Q_t(x,a)-y_t(x,a)|+
-\sum_{x'}\mathcal P(x'\mid x,a)
+&|\widehat V_t(x)-V_t^{\widehat\pi}(x)|\\
+&\quad\leq|\widehat Q_t(x,a)-y_t(x,a)|\\
+&\qquad+\sum_{x'}\mathcal P(x'\mid x,a)
 |\widehat V_{t+1}(x')-V_{t+1}^{\widehat\pi}(x')|\\
-&\leq\varepsilon_t+\sum_{x'}\mathcal P(x'\mid x,a)f_{t+1}
+&\quad\leq\varepsilon_t+\sum_{x'}\mathcal P(x'\mid x,a)f_{t+1}
 =\varepsilon_t+f_{t+1}.
 \end{aligned}
 $$
 
-This bound holds at every state, so $f_t\leq\varepsilon_t+f_{t+1}$. Since $f_{H+1}=0$, backward induction gives $f_t\leq\sum_{s=t}^{H}\varepsilon_s$.
+The selected action is covered by the uniform residual bound. Each successor error is bounded by $f_{t+1}$ and the transition probabilities sum to one. The result holds at every state, so $f_t\leq\varepsilon_t+f_{t+1}$. Since both terminal values equal $g$, we have $f_{H+1}=0$. The same backward induction as for $e_t$ gives $f_t\leq\sum_{s=t}^{H}\varepsilon_s$.
 
-Now compare the optimal and actual policy returns through the fitted prediction:
+**Compare the two true returns.** Insert the fitted prediction:
 
 $$
 \begin{aligned}
@@ -689,12 +753,16 @@ V_t^*(x)-V_t^{\widehat\pi}(x)
 +[\widehat V_t(x)-V_t^{\widehat\pi}(x)]\\
 &\leq|V_t^*(x)-\widehat V_t(x)|
 +|\widehat V_t(x)-V_t^{\widehat\pi}(x)|\\
-&\leq2\sum_{s=t}^{H}\varepsilon_s.
+&\leq e_t+f_t\leq2\sum_{s=t}^{H}\varepsilon_s.
 \end{aligned}
 $$
 
 The first absolute difference is controlled by @thm-lsvi-value-error and the second by the recursion just proved. Nonnegativity follows because $V_t^*$ is optimal over all admissible policies. No ordering of the fitted prediction relative to either true return is assumed.
 :::
+
+In the job at $(t,x)=(1,0)$, inserting the prediction gives $4.6-4.4=(4.6-4.8)+(4.8-4.4)$. The true loss is $0.2$. Using absolute differences gives the looser bound $0.2+0.4=0.6$ at this state. The theorem uses worst-case residuals over all pairs and gives $2(2.8+4)=13.6$. It can certify a small loss when the residuals are small, but a large bound alone does not imply a poor policy.
+
+**Can the fitted maximum be exactly right while the chosen action is wrong?** Take one state, one decision, zero terminal payoff and two deterministic rewards $(4,3)$. Use one scalar feature with values $(1,2)$ and fit both actions once without regularization. The least-squares solution minimizes $(w-4)^2+(2w-3)^2$, giving $w=(4+2\cdot3)/(1+4)=2$. The predicted action values are $(2,4)$. The fitted maximum equals the true maximum, so $e_1=0$. Yet the greedy action is the second one and earns 3, losing 1. The largest action-value error is 2. Comparing maxima alone can hide an action-ranking error.
 
 ## Bellman completeness: can a backup remain representable? {#bellman-completeness}
 
@@ -746,7 +814,14 @@ With the chosen candidate, both actions have score $0$ at unfinished states; at 
 
 ![One allowed next-stage candidate is enough to disprove completeness. It produces two different work targets at inputs with identical current features, so no single current weight vector can represent the entire backup.](../assets/notes/bellman-closure-job.svg){#fig-bellman-closure-job fig-alt="Allowed next-stage weights 0,0,10 give maximized state values 0,0,10. Their Bellman backup gives work target minus 1 at progress 0 and 7 at progress 1. Both work pairs have feature 0,1,0 and must share one current weight, which cannot equal both targets."}
 
-If completeness and terminal compatibility hold, exact targets are representable at every step. With noiseless targets, zero regularization, and a full-column-rank design at every stage, least squares recovers the corresponding vector and exact backward DP. Without those fitting conditions, representability alone does not guarantee a zero residual.
+**When does representability give exact recovery?** Suppose completeness and terminal compatibility hold and the labels are exact model backups. At each stage there is one $u_t$ that fits those labels on every pair. Let $\Phi_t$ collect the chosen design rows. With $\lambda=0$ the minimum squared loss is zero since $u_t$ achieves it. Every minimizer $w_t$ therefore satisfies
+
+$$
+\Phi_t w_t=y_t=\Phi_t u_t,
+\qquad \Phi_t(w_t-u_t)=0,
+$$
+
+where $y_t$ here denotes the vector of design labels. If $\Phi_t$ has full column rank, its null space contains only zero, hence $w_t=u_t$. The two vectors then agree on **all** pairs, including omitted ones. With this condition at every stage, every $\varepsilon_t$ vanishes. The value and policy bounds give exact recovery. The omitted-pair counterexample had full column rank but lacked representability.
 
 ## Linear MDPs provide a sufficient condition {#linear-mdp}
 
@@ -766,10 +841,10 @@ For any next-stage value function $V:\mathcal X\to\mathbb R$, substitute @eq-lin
 
 $$
 \begin{aligned}
-r(x,a)+\sum_{x'}\mathcal P(x'\mid x,a)V(x')
-&=\phi(x,a)^\top\theta+
+&r(x,a)+\sum_{x'}\mathcal P(x'\mid x,a)V(x')\\
+&\quad=\phi(x,a)^\top\theta+
 \sum_{x'}\phi(x,a)^\top\mu(x')V(x')\\
-&=\phi(x,a)^\top
+&\quad=\phi(x,a)^\top
 \left[\theta+\sum_{x'}\mu(x')V(x')\right].
 \end{aligned}
 $$
@@ -804,14 +879,17 @@ $$
 \widetilde y=R+\widehat V_{t+1}(X').
 $$
 
-For a fixed next-stage function independent of this fresh draw, conditional expectation gives
+Suppose we freeze the fitted function before drawing the new transition. Conditional on the queried pair and that function, the simulator must still use the model's reward and transition law. Then
 
 $$
-\mathbb E[\widetilde y\mid x,a]
-=\mathbb E[R\mid x,a]+\sum_{x'}\mathcal P(x'\mid x,a)\widehat V_{t+1}(x')=y.
+\begin{aligned}
+\mathbb E[\widetilde y\mid x,a,\widehat V_{t+1}]
+&=r(x,a)+\sum_{x'}\mathcal P(x'\mid x,a)\widehat V_{t+1}(x')\\
+&=y.
+\end{aligned}
 $$
 
-Reward and next state need not be independent of each other. The independence condition concerns the fresh draw and the already fitted next-stage function. Reusing data that helped construct that function requires further statistical analysis.
+Linearity lets us average the reward and next-state prediction separately, even if reward and next state are correlated. If $\widehat V_{t+1}$ is deterministic, it can be omitted from the conditioning. If the same sample was used to fit that function, conditioning on the fit can reveal information about the sample, and this argument requires further analysis.
 
 For stage 2 at job progress $1$, working produces sampled target $-1+10=9$ with probability $0.8$, or $-1+0=-1$ with probability $0.2$. Their mean is $0.8(9)+0.2(-1)=7$, the exact model target. A single observation produces $9$ or $-1$, not their average. Sampling therefore adds another source of error to approximation and incomplete coverage.
 
@@ -820,10 +898,11 @@ For stage 2 at job progress $1$, working produces sampled target $-1+10=9$ with 
 When actions determine which data are collected, an action with little evidence may be underestimated and then rarely selected again. An uncertainty bonus encourages trying such actions while still taking their estimated returns into account. LSVI with upper confidence bounds, called LSVI-UCB, uses scores of the form
 
 $$
+\begin{gathered}
 \underbrace{\phi(x,a)^\top w_t}_{\text{fitted estimate}}
-+\underbrace{\beta\sqrt{\phi(x,a)^\top\Lambda_t^{-1}\phi(x,a)}}_{\text{uncertainty bonus}},
-\qquad
++\underbrace{\beta\sqrt{\phi(x,a)^\top\Lambda_t^{-1}\phi(x,a)}}_{\text{uncertainty bonus}},\\
 \Lambda_t=\lambda I_d+\sum_i\phi_{ti}\phi_{ti}^\top,
+\end{gathered}
 $$
 
 with $\lambda>0$ and bonus scale $\beta>0$. The collected stage-$t$ features determine the bonus at a queried pair. For example, with one-hot features, let $e_j$ have a one in coordinate $j$ and zeros elsewhere, and let $n_j$ count observations with this feature. Then $\Lambda_t$ is diagonal with entry $\lambda+n_j$, and the bonus at a pair with feature $e_j$ is $\beta/\sqrt{\lambda+n_j}$. With $\lambda$ and $\beta$ fixed, more observations of that coordinate reduce its bonus.
@@ -845,6 +924,20 @@ This expression is a preview of exploration, rather than a complete algorithm or
 7. Which part of the error proof needs a bound on every feasible pair? Why is a sum of squared training errors insufficient by itself?
 8. State Bellman completeness with its quantifiers in order. How does the same-feature linear MDP model imply it, including the terminal backup?
 
+<details>
+<summary>Check your answers</summary>
+
+1. Each one-hot vector selects its own weight, which can be set to the desired table entry. Identical vectors force identical predictions for all weights, even if the targets differ.
+2. The objective is $(w-1)^2+(w-3)^2+\lambda w^2$. Its derivative is $2(2+\lambda)w-8$, giving $\widehat w=4/(2+\lambda)$. Positive $\lambda$ shrinks the weight below the best fit $2$ because the objective also rewards a smaller squared norm.
+3. The projection plot uses one prediction per axis, so a point represents two fitted values. In the affine example a point represents one input $x$ and its scalar prediction or target.
+4. The alternative agrees with the observed line at $0$ and $1$ but gives $6$ instead of $2$ at $2$. Requiring an affine target rules out this quadratic alternative, and two distinct inputs determine the line.
+5. In the five-pair order the targets are $(3,2,3,7.6,10)^\top$. Group averages give $w_1=(3,4.8,10)^\top$. The predicted $4.8$ is a shared work score. The policy earns $4.4$ because it works twice. The optimal policy earns $4.6$ by waiting after a first failure.
+6. The three columns in $I_3$ identify groups. The two omitted pairs inherit their groups' scores. The five columns of $I_5$ allow one independent score for each feasible pair.
+7. The maximum over actions includes even actions omitted from fitting. Their errors can change the maximizing action and enter earlier backups. A sum of squared errors over selected rows controls only those rows.
+8. For every next-stage vector there must exist one current vector that fits the backup at every feasible pair. The terminal backup must also be representable. A linear MDP supplies $u=\theta+\sum_{x'}\mu(x')V(x')$ for any next-stage function $V$, including $g$.
+
+</details>
+
 This note develops the [Lecture 6 slides](../materials/slides/DPRL_lec06_function_approximation_and_lsvi.pdf), including the optional policy-loss proof. The exact-model formulation separates representation and approximation from the sampling and exploration questions studied later. The [course resources](../resources.md) provide complementary readings.
 
-[Previous: Finite-horizon DP and online planning](finite-horizon-dp-and-online-planning.md) · [All course notes](index.md)
+[Previous: Finite-horizon DP and online planning](finite-horizon-dp-and-online-planning.md) · [Next: Learning from experience](learning-from-experience.md) · [All course notes](index.md)

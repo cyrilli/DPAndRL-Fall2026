@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 318" width="760" height="318" role="img" aria-labelledby="title desc">
+<title id="title">Which side of a PPO term is flat?</title>
+<desc id="desc">With epsilon 0.2, a positive sample weight gives a flat objective only above the upper edge. A negative sample weight gives a flat objective only below the lower edge. Dashed lines continue the raw product.</desc>
+<style>
+text {font: 16px system-ui, sans-serif; fill:#473e42} .label {font-weight:600;font-size:18px}
+.axes {stroke:#746968; stroke-width:1.3;fill:none} .guide {stroke:#ae9daa; stroke-width:1.2; stroke-dasharray:4 3}
+</style>
+<defs>
+<g id="axes">
+<rect x="132" y="56" width="96" height="174" fill="#eee7ef"/>
+<path class="guide" d="M132 56V230 M228 56V230 M180 56V230"/>
+<path class="axes" d="M54 56V230H313 M60 230v6 M132 230v6 M180 230v6 M228 230v6 M300 230v6"/>
+<g text-anchor="middle">
+<text x="60" y="255">0.5</text><text x="132" y="255">0.8</text><text x="180" y="255">1</text><text x="228" y="255">1.2</text><text x="300" y="255">1.5</text>
+<text x="181" y="289">Action probability ratio</text></g></g>
+</defs>
+<rect width="760" height="318" rx="14" fill="#fbf9f6"/>
+<g transform="translate(16 0)">
+<use href="#axes"/><text class="label" x="180" y="33" text-anchor="middle">Positive weight (+1)</text>
+<g text-anchor="end"><text x="46" y="78">1.5</text><text x="46" y="120">1.2</text><text x="46" y="148">1</text><text x="46" y="218">0.5</text></g>
+<path d="M228 115L300 73" stroke-dasharray="5 5" stroke="#796f6c" stroke-width="2.5"/>
+<path d="M60 213L228 115H300" fill="none" stroke="#6a4168" stroke-width="4.5" stroke-linejoin="round"/>
+<circle cx="228" cy="115" r="5" fill="#6a4168"/>
+<text x="240" y="142">Flat</text></g>
+<g transform="translate(400 0)">
+<use href="#axes"/><text class="label" x="180" y="33" text-anchor="middle">Negative weight (−1)</text>
+<g text-anchor="end"><text x="46" y="78">−0.5</text><text x="46" y="120">−0.8</text><text x="46" y="148">−1</text><text x="46" y="218">−1.5</text></g>
+<path d="M60 73L132 115" stroke-dasharray="5 5" stroke="#796f6c" stroke-width="2.5"/>
+<path d="M60 115H132L300 213" fill="none" stroke="#14675e" stroke-width="4.5" stroke-linejoin="round"/>
+<circle cx="132" cy="115" r="5" fill="#14675e"/>
+<text x="79" y="142">Flat</text></g></svg>

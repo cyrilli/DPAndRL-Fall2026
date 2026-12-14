@@ -155,8 +155,23 @@ body.course-notes main.content h2,
 body.course-notes main.content h3,
 body.course-notes main.content h4 { font-family: var(--course-serif); font-weight: 600; }
 body.course-notes main.content h2 { margin-top: 2.4rem; }
+/* A PDF can open a section before Quarto has measured the breadcrumb bar.
+   Leave room for the fixed navigation on that first visit as well. */
+body.course-notes main.content section[id] { scroll-margin-top: 5rem; }
+body.course-notes main.content .theorem[id] { scroll-margin-top: 11rem; }
 body.course-notes main.content p { margin-bottom: 1.1em; }
 body.course-notes .header-section-number { color: #8b7e72; }
+body.course-notes main.content details {
+  margin-block: 1.1em 1.6em;
+  border-left: 2px solid #c7bdb1;
+  padding-inline-start: 1em;
+}
+body.course-notes main.content summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #704565;
+}
+body.course-notes main.content details[open] > summary { margin-bottom: .65em; }
 
 /* These are Quarto's native theorem environments, with independently styled accents. */
 .theorem {
@@ -377,10 +392,13 @@ body.course-resources {
   .theorem { padding: .9em 1em; }
   .proof { padding-inline-start: 1em; }
   .table > :not(caption) > * > * { padding: .65rem .5rem; }
-  main.content > table, main.content > section > table {
+  main.content > table, main.content > section > table,
+  body.course-notes main.content section table {
     display: block;
     overflow-x: auto;
   }
+  /* Keep absolutely positioned KaTeX accessibility text inside the scrollable table. */
+  body.course-notes main.content section table { position: relative; }
 }
 
 @media print {

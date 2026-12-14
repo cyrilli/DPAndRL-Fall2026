@@ -55,6 +55,8 @@ The same symbols $T^\pi$ and $T^*$ denote mappings on either state tables or sta
 
 The position of each maximum matters. In $T^*V$, we choose the current action **before** seeing the next state, so the maximum is outside the next-state average. In $T^*Q$, the current action is fixed and the next action can respond to the observed next state, so the maximum is inside that average. Moving a maximum across an expectation can change the decision problem.
 
+**Check the order of the operations.** Suppose the next state is a fair draw between two states. Next action $a$ scores 4 in the first state and 0 in the second. Action $b$ gives the reverse scores. Observing the state first gives an expected maximum of $0.5(4)+0.5(4)=4$. Committing in advance gives a maximum expected score of only 2. This is why $T^*Q$ places the next maximum where it does.
+
 ### Greedy policies and fixed points
 
 A policy greedy with respect to $V$ selects
@@ -78,7 +80,7 @@ A **fixed point** of an operator is a table unchanged by its update: $TF=F$. The
 
 ## Order and distance between value tables {#order-and-distance}
 
-### Monotonicity preserves comparisons
+### Monotonicity preserves comparisons {#monotonicity-preserves-comparisons}
 
 The notation $V\leq W$ means $V(x)\leq W(x)$ at **every** state. It is a pointwise comparison, not a comparison of averages. The same convention applies to $Q$ tables.
 
@@ -132,6 +134,8 @@ $$
 
 It brings any two inputs closer by a uniform factor. For example, $Lz=1+z/2$ is a contraction on the real numbers, with fixed point $2$. Starting at zero gives $0,1,3/2,7/4,\ldots$. The mapping $Lz=-z/2$ is also a contraction, although it reverses order. Contraction concerns distance; monotonicity concerns order.
 
+**Class exercise from slides 31–32.** To solve $cz+b=0$ take $Lz=z+(cz+b)$. The equation $Lz=z$ is equivalent to the original one, but convergence of the iteration needs its own check. Since $|Lz-Lw|=|1+c||z-w|$, this particular update contracts exactly when $-2<c<0$. With $c=-0.5,b=1$ it gives the iteration above. With $c=1,b=1$, the equation still has a unique solution, yet iterating from zero gives $1,3,7,\ldots$.
+
 We also need to know that a limiting table remains in the space. A sequence $(z_k)$ is **Cauchy** if, for every $\varepsilon>0$, all sufficiently late pairs satisfy $d(z_m,z_n)<\varepsilon$. A space is **complete** if every Cauchy sequence converges to an element of that space.
 
 Finite value-table spaces with the supremum norm are complete. A Cauchy sequence of tables is Cauchy in each real coordinate. Each coordinate has a real limit, and there are only finitely many coordinates, so the whole table converges in the maximum norm. This uses the completeness of the real numbers; no additional assumptions about the MDP are involved.
@@ -174,7 +178,7 @@ $$ {#eq-contraction}
 :::
 
 ::: {.proof}
-For the policy state-value operator, the rewards cancel when we subtract two updates. For every state $x$,
+**1. Policy evaluation on states.** Subtract before bounding. For the policy state-value operator, the rewards cancel when we subtract two updates. For every state $x$,
 
 $$
 \begin{aligned}
@@ -189,9 +193,9 @@ $$
 \end{aligned}
 $$
 
-The weights are nonnegative and sum to one. The final bound is the same for every $x$, so taking the maximum over $x$ proves the norm inequality.
+The first inequality is the triangle inequality with nonnegative weights. The second bounds each difference by the same supremum norm. The final equality uses $\sum_{a,x'}\pi(a\mid x)\mathcal P(x'\mid x,a)=\sum_a\pi(a\mid x)=1$. The final bound is the same for every $x$, so taking the maximum over $x$ proves the norm inequality.
 
-For the policy action-value operator, the analogous difference is
+**2. Policy evaluation on state–action pairs.** For a fixed $(x,a)$, the signed difference $(T^\pi Q_1)(x,a)-(T^\pi Q_2)(x,a)$ is
 
 $$
 \gamma\sum_{x',a'}\mathcal P(x'\mid x,a)\pi(a'\mid x')
@@ -200,7 +204,7 @@ $$
 
 Its weights also sum to one. Taking the absolute value and using the same averaging bound gives at most $\gamma\|Q_1-Q_2\|_\infty$ for every $(x,a)$, hence the action-value contraction.
 
-For the optimality state-value operator, @lem-max-bound gives
+**3. Optimality on states.** The maximizing actions for $V$ and $W$ might differ. Apply @lem-max-bound to the two lists of current action scores. At each common action its reward cancels, then we bound the transition average.
 
 $$
 \begin{aligned}
@@ -211,7 +215,7 @@ $$
 \end{aligned}
 $$
 
-For optimality action values, first apply the maximum inequality at every next state:
+**4. Optimality on state–action pairs.** First apply the maximum inequality at every next state:
 
 $$
 \left|\max_{a'}Q_1(x',a')-\max_{a'}Q_2(x',a')\right|
@@ -244,7 +248,9 @@ $$
 :::
 
 ::: {.proof}
-If $\alpha=0$, the contraction inequality makes $L$ a constant mapping. Its output is its unique fixed point, and every iteration reaches it after one update. For $0<\alpha<1$, repeated contraction bounds adjacent differences:
+If $\alpha=0$, the contraction inequality makes $L$ a constant mapping. Its output is its unique fixed point, and every iteration reaches it after one update. For $0<\alpha<1$ we proceed as follows.
+
+**1. Bound the entire tail.** Repeated contraction bounds adjacent differences by multiplying the preceding distance by at most $\alpha$ each time.
 
 $$
 d(z_{k+1},z_k)\leq\alpha^k d(z_1,z_0).
@@ -258,7 +264,9 @@ d(z_m,z_n)
 \leq\frac{\alpha^n}{1-\alpha}\,d(z_1,z_0).
 $$
 
-This tends to zero as $n\to\infty$, so the iterates are Cauchy. Completeness gives a limit $z^*\in\mathcal Z$. It is a fixed point because
+This tends to zero as $n\to\infty$, so the iterates are Cauchy. Completeness gives a limit $z^*\in\mathcal Z$.
+
+**2. Verify the fixed-point equation.** Insert $Lz_k=z_{k+1}$ in the triangle inequality, then use contraction and convergence.
 
 $$
 d(Lz^*,z^*)
@@ -266,7 +274,7 @@ d(Lz^*,z^*)
 \leq\alpha d(z^*,z_k)+d(z_{k+1},z^*)\longrightarrow0.
 $$
 
-If $w^*$ were another fixed point, contraction would give $d(z^*,w^*)\leq\alpha d(z^*,w^*)$. Since $1-\alpha>0$, this forces their distance to be zero. Finally, applying contraction repeatedly to $z_0$ and the now-established fixed point proves the rate.
+**3. Prove uniqueness and the rate.** If $w^*$ were another fixed point, contraction would give $d(z^*,w^*)\leq\alpha d(z^*,w^*)$. Since $1-\alpha>0$, this forces their distance to be zero. Finally, applying contraction repeatedly to $z_0$ and the now-established fixed point proves the rate.
 :::
 
 The geometric tail sum is essential: adjacent differences tending to zero would not, by itself, prove convergence. The theorem uses completeness to establish existence, rather than assuming the fixed point in advance.
@@ -389,7 +397,16 @@ U(x)
 \end{aligned}
 $$
 
-The second step substitutes the bound conditional on $H_2$, where $R_1$ is already known, and then uses the tower property. Induction gives, for every positive integer $n$,
+The second step substitutes the bound conditional on $H_2$, where $R_1$ is already known, and then uses the tower property. For the induction step, keep the first $n$ rewards and use
+
+$$
+\begin{aligned}
+\gamma^n U(X_{n+1}) &\geq
+  \mathbb E_x^\pi\big[\gamma^nR_{n+1}+\gamma^{n+1}U(X_{n+2})\mid H_{n+1}\big].
+\end{aligned}
+$$
+
+The multiplier is nonnegative. Averaging removes the conditioning by the tower property and extends the prefix by one reward. Thus for every positive integer $n$,
 
 $$
 U(x)\geq\mathbb E_x^\pi\left[
@@ -434,7 +451,14 @@ To define $Q^*(x,a)$, force the initial action $a$ at state $x$, then optimize a
 
 After that action, a continuation policy may remember the full history $H_2=(x,a,R_1,X_2)$. We therefore cannot simply replace every arbitrary continuation by a stationary value without justification.
 
-Conditional on $H_2$, the next state $X_2$ is known, while later actions may still use everything recorded in $H_2$. The one-step bound holds regardless of those action choices. Later histories contain $H_2$, so repeated conditional averaging propagates the bound from time $2$. For every positive integer $n$,
+Conditional on $H_2$, the next state $X_2$ is known, while later actions may still use everything recorded in $H_2$. The one-step bound holds regardless of those action choices. For $s\ge 2$, the history $H_s$ contains $H_2$. The **conditional tower property** therefore gives, for every integrable $Y$,
+
+$$
+\mathbb E\!\left[\mathbb E[Y\mid H_s]\mid H_2\right]
+=\mathbb E[Y\mid H_2].
+$$
+
+Apply this identity to the bound at each later step. This keeps the starting information, including $R_1$, while averaging over everything that happened afterwards. For every positive integer $n$,
 
 $$
 \mathbb E_{x,a}^{\pi}\left[
@@ -518,6 +542,17 @@ The distinction between evaluating a specified policy and optimizing decisions r
 3. Why does a unique fixed point not, by itself, prove optimality?
 4. In the history-policy proof, why must both the continuation-value tail and reward tail vanish?
 5. If $\gamma=0.95$ and $\|T^*V-V\|_\infty\leq0.01$, what value-error bound follows?
+
+<details>
+<summary>Check your answers</summary>
+
+1. The equality only compares two updates. For a one-state, one-action problem with reward 1 and $\gamma=1/2$, both update $V=0$ to 1. The unique policy has value 2.
+2. Nonnegativity lets us move from the absolute value of a weighted sum to the weighted sum of absolute values. Strict discounting makes the final factor less than one.
+3. Existence and uniqueness concern an equation. To identify its solution with an optimal return, exhibit an attaining policy and bound every competing policy.
+4. The first tail is the extra continuation in the finite inequality. The second measures the difference between the partial reward sum and the full return.
+5. The bound is $0.01/(1-0.95)=0.2$ in supremum norm.
+
+</details>
 
 This note develops [Lecture 3's slides](../materials/slides/DPRL_lec03_bellman_operators_and_optimal_policies_post.pdf). The [reading list](../resources.md) gives complementary references.
 

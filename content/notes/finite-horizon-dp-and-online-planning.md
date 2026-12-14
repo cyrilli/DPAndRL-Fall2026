@@ -43,7 +43,7 @@ $$
 H_t=(X_1,A_1,R_1,\ldots,X_{t-1},A_{t-1},R_{t-1},X_t).
 $$
 
-An admissible policy $\rho$ chooses action probabilities $\rho_t(\cdot\mid H_t)$ using this history and no future information. A **stage-Markov policy** is a sequence $\pi=(\pi_1,\ldots,\pi_H)$, where $\pi_t(\cdot\mid x)$ depends on the current stage and state. A deterministic stage-Markov policy chooses one action $\pi_t(x)$.
+Here $H$ is the fixed number of decisions, while $H_t$ is the random history available before action $A_t$. An admissible policy $\rho$ chooses action probabilities $\rho_t(\cdot\mid H_t)$ using this history and no future information. A **stage-Markov policy** is a sequence $\pi=(\pi_1,\ldots,\pi_H)$, where $\pi_t(\cdot\mid x)$ depends on the current stage and state. A deterministic stage-Markov policy chooses one action $\pi_t(x)$.
 
 For such a policy, start a tail problem at stage $t$ with state $x$ and define
 
@@ -62,11 +62,19 @@ We will construct candidate tables $U_t$ and then prove that $U_t=V_t^*$. Allowi
 
 ### Evaluating a fixed policy
 
-The decomposition $G_t=R_t+G_{t+1}$ gives a backward evaluation rule. Condition first on the current action and then on the next state:
+For a fixed stage-Markov policy, begin with $V_{H+1}^\pi=g$. At stage $t$, first force an action $a$ in state $x$, then follow $\pi$ from stage $t+1$ onward. Denote the expected return in this experiment by $Q_t^\pi(x,a)$. The decomposition $G_t=R_t+G_{t+1}$ gives
 
 $$
-V_t^\pi(x)=\sum_{a\in\mathcal A(x)}\pi_t(a\mid x)
-\left[r(x,a)+\sum_{x'\in\mathcal X}\mathcal P(x'\mid x,a)V_{t+1}^\pi(x')\right],
+Q_t^\pi(x,a)
+=r(x,a)+\sum_{x'\in\mathcal X}\mathcal P(x'\mid x,a)V_{t+1}^\pi(x').
+$$
+
+Why is the next-stage table enough? Once $X_{t+1}=x'$ is observed, both the future policy and the model use only the stage and state. Even given the preceding history and realized reward, the conditional expected future return is $V_{t+1}^\pi(x')$. Averaging that quantity over the possible $x'$ gives the sum above. The current reward contributes its own mean by linearity.
+
+Now let the policy choose the current action as well. Averaging the forced-action scores gives
+
+$$
+V_t^\pi(x)=\sum_{a\in\mathcal A(x)}\pi_t(a\mid x)Q_t^\pi(x,a),
 \qquad V_{H+1}^\pi=g.
 $$ {#eq-finite-evaluation}
 
@@ -111,10 +119,11 @@ $$
 This is the expected current reward plus the candidate value from stage $t+1$ onward. Construct
 
 $$
-U_t(x)=\max_{a\in\mathcal A(x)}B_t(x,a),
-\qquad
-\pi_t^*(x)\in\operatorname*{argmax}_{a\in\mathcal A(x)}B_t(x,a),
-\qquad U_{H+1}=g.
+\begin{aligned}
+U_{H+1}(x)&=g(x),\\
+U_t(x)&=\max_{a\in\mathcal A(x)}B_t(x,a),\\
+\pi_t^*(x)&\in\operatorname*{argmax}_{a\in\mathcal A(x)}B_t(x,a).
+\end{aligned}
 $$ {#eq-backward-dp}
 
 The maximum is a number; the selected maximizer is an action. Finite, nonempty action sets ensure that a maximizer exists. Fix a choice at each tie, giving one complete policy sequence.
@@ -129,7 +138,7 @@ $$
 U(x)=\max_a\left[r(x,a)+\gamma\sum_{x'}\mathcal P(x'\mid x,a)U(x')\right].
 $$
 
-The finite-horizon equation links $U_t$ to $U_{t+1}$, with a known endpoint. There are exactly $H$ backward stages; we do not wait for a fixed-point iteration to converge. The following proof identifies the constructed tables with optimal returns.
+The finite-horizon equation links $U_t$ to $U_{t+1}$, with a known endpoint. There are exactly $H$ backward stages. At stage $t$ we have performed $H-t+1$ backups starting from $g$. This is the [finite-step interpretation of value iteration](value-and-policy-iteration.md#value-iteration) with that many decisions remaining and no discount. The finite-step argument still works at $\gamma=1$ because there is a last decision. The infinite-horizon residual bounds with denominator $1-\gamma$ would be undefined here.
 
 ::: {#thm-finite-optimality}
 ## Optimality of backward dynamic programming
@@ -144,13 +153,15 @@ at every stage and state. The same deterministic stage-Markov policy sequence is
 :::
 
 ::: {.proof}
-First prove an upper bound for an arbitrary admissible policy $\rho$. We show backward that
+**First claim. Every admissible policy is bounded by the computed tables.** Fix a starting stage and state and any admissible policy $\rho$ from there. For the corresponding run, $H_t$ records the history since that start. We prove by backward induction that
 
 $$
 \mathbb E^\rho[G_t\mid H_t]\leq U_t(X_t)
 $$
 
-with probability one. At $H+1$, both sides equal $g(X_{H+1})$. Suppose the inequality holds at stage $t+1$. The return decomposition and tower property give
+with probability one. We condition on the whole history because $\rho$ can remember earlier actions and rewards. Replacing its expected future return by a function of the next state alone would assume the very restriction we want to justify.
+
+**Boundary and induction step.** At $H+1$, $g(X_{H+1})$ is known given $H_{H+1}$, so both sides are equal. Suppose the bound holds at stage $t+1$. Split the return and first condition the future part on the longer history:
 
 $$
 \begin{aligned}
@@ -161,39 +172,61 @@ $$
 \end{aligned}
 $$
 
-Here $H_{t+1}=(H_t,A_t,R_t,X_{t+1})$ contains both $H_t$ and the received reward. The inequality follows from the induction hypothesis and preservation of inequalities by conditional expectation.
+The second line uses the tower property. The longer history $H_{t+1}=(H_t,A_t,R_t,X_{t+1})$ contains all of $H_t$, and $R_t$ is known given $H_{t+1}$. The last line substitutes the induction bound inside a conditional expectation, which preserves inequalities. Only now have we replaced the history-dependent future by a state-dependent **upper bound**.
 
-Condition additionally on $A_t$. The model and linearity give
-
-$$
-\mathbb E^\rho[R_t+U_{t+1}(X_{t+1})\mid H_t,A_t]
-=r(X_t,A_t)+\sum_{x'}\mathcal P(x'\mid X_t,A_t)U_{t+1}(x')
-=B_t(X_t,A_t).
-$$
-
-This step uses the reward mean and transition marginal; it does not factor a joint expectation into independent components. Average over the action chosen by $\rho$:
+**Bound the current choice.** Condition additionally on $A_t$. The model and linearity give
 
 $$
 \begin{aligned}
-\mathbb E^\rho[R_t+U_{t+1}(X_{t+1})\mid H_t]
-&=\sum_{a\in\mathcal A(X_t)}\rho_t(a\mid H_t)B_t(X_t,a)\\
-&\leq\max_{a\in\mathcal A(X_t)} B_t(X_t,a)=U_t(X_t).
+&\mathbb E^\rho[R_t+U_{t+1}(X_{t+1})\mid H_t,A_t]\\
+&\quad=r(X_t,A_t)+\sum_{x'}\mathcal P(x'\mid X_t,A_t)U_{t+1}(x')\\
+&\quad=B_t(X_t,A_t).
 \end{aligned}
 $$
 
-A probability-weighted average cannot exceed the largest entry. This completes the induction. Starting from any $(t,x)$ and taking the supremum over admissible tail policies yields $V_t^*(x)\leq U_t(x)$.
+The two summands use the reward mean and the transition marginal separately. Reward and next state can be correlated. Apply the tower property again, now averaging over the action chosen by $\rho$ given $H_t$:
 
-Next prove attainment by the **same stored sequence** $\pi^*$. At the boundary, $V_{H+1}^{\pi^*}=g=U_{H+1}$. If $V_{t+1}^{\pi^*}=U_{t+1}$ at every state, policy evaluation gives
+$$
+\begin{aligned}
+&\mathbb E^\rho[R_t+U_{t+1}(X_{t+1})\mid H_t]\\
+&\quad=\mathbb E^\rho[B_t(X_t,A_t)\mid H_t]\\
+&\quad=\sum_{a\in\mathcal A(X_t)}\rho_t(a\mid H_t)B_t(X_t,a)\\
+&\quad\leq\max_{a\in\mathcal A(X_t)} B_t(X_t,a)=U_t(X_t).
+\end{aligned}
+$$
+
+A probability-weighted average cannot exceed the largest entry. This completes the induction. In a run started at $(t,x)$, $X_t=x$ with probability one. Taking expectations removes the conditioning and gives $\mathbb E_{t,x}^\rho[G_t]\leq U_t(x)$. Every admissible tail policy satisfies this bound, so taking their supremum yields $V_t^*(x)\leq U_t(x)$.
+
+**Shorter route for a deterministic Markov policy.** In this case take $a=\pi_t(x)$ and assume $V_{t+1}^\pi\le U_{t+1}$. Starting from the same terminal table $g$, the induction step is
+
+$$
+\begin{aligned}
+V_t^\pi(x)
+ &= r(x,a)+\sum_{x'}\mathcal P(x'\mid x,a)V_{t+1}^\pi(x')\\
+ &\le B_t(x,a)\le U_t(x).
+\end{aligned}
+$$
+
+The first inequality uses nonnegative transition probabilities. The second uses feasibility of $a$ in the maximization. No average over current actions is needed.
+
+**Second claim. One stored policy attains the bound.** Fix all the maximizing choices in @eq-backward-dp before starting any run. At the boundary, $V_{H+1}^{\pi^*}=g=U_{H+1}$. Suppose $V_{t+1}^{\pi^*}=U_{t+1}$ at every state. For $a^*=\pi_t^*(x)$, policy evaluation gives
 
 $$
 \begin{aligned}
 V_t^{\pi^*}(x)
-&=r(x,\pi_t^*(x))+\sum_{x'}\mathcal P(x'\mid x,\pi_t^*(x))V_{t+1}^{\pi^*}(x')\\
-&=B_t(x,\pi_t^*(x))=U_t(x).
+&=r(x,a^*)+\sum_{x'}\mathcal P(x'\mid x,a^*)V_{t+1}^{\pi^*}(x')\\
+&=r(x,a^*)+\sum_{x'}\mathcal P(x'\mid x,a^*)U_{t+1}(x')\\
+&=B_t(x,a^*)=U_t(x).
 \end{aligned}
 $$
 
-The last equality is the stored maximizing choice. Since $\pi^*$ is admissible, $V_t^{\pi^*}(x)\leq V_t^*(x)$. Together with the upper bound, this proves all three quantities equal. No infinite limit or contraction argument is needed.
+The second equality uses the induction hypothesis for **every possible successor**. The last uses the stored maximizing action at the current state. Thus the same sequence attains $U_t$ for every start. Since $\pi^*$ is admissible, the two claims combine to give
+
+$$
+U_t(x)=V_t^{\pi^*}(x)\leq V_t^*(x)\leq U_t(x).
+$$
+
+All inequalities are equalities. No infinite limit or contraction argument is needed.
 :::
 
 ## Uncertain progress: compute and verify the optimal policy {#job-stochastic}
@@ -293,11 +326,19 @@ A generator must support the queries used in planning, including restarting at a
 
 A rooted search tree has two kinds of branching. At a decision node, the planner chooses among feasible actions. After an action, a chance node represents possible outcomes. The planner maximizes over actions but averages over chance outcomes; it cannot select a favorable random outcome.
 
-At the next state, a later action may depend on the outcome just observed. This is why the next-state value already contains its own maximization. Expanding the stochastic job for two decisions gives the same root work score as backward DP:
+At the next state, a later action may depend on the outcome just observed. For the stochastic job, suppose we work first at progress $0$. If we **observe the result before choosing** the second action, we can work after success and wait after failure. The work and wait scores at progress $1$ are $7$ and $0$, and at progress $0$ they are $-1$ and $0$. Hence the feedback plan has value
 
 $$
--1+0.8\underbrace{U_2(1)}_{7}+0.2\underbrace{U_2(0)}_{0}=4.6.
+-1+0.8\max\{7,0\}+0.2\max\{-1,0\}=4.6.
 $$
+
+If we **commit to the second action now**, we must average its possible returns before comparing the actions. The value becomes
+
+$$
+-1+\max\{0.8(7)+0.2(-1),0\}=4.4.
+$$
+
+Moving the maximum outside the expectation removes the ability to react to the observation.
 
 A tree may contain several nodes representing the same stage and physical state, reached by different histories. A full DP table shares their tail calculation. Rooted search avoids unrelated states but can duplicate reachable tail problems.
 
@@ -319,11 +360,10 @@ The function $W$ is a planning approximation, not a reward paid at the cutoff. I
 Let $Z_s(y)$ denote the value computed inside this search at stage $s$ and state $y$. Initialize its leaves with $Z_{H+1}=g$ at the actual deadline, or with $Z_{t+d}=W_{t+d}$ at an earlier cutoff. Then compute
 
 $$
-Z_s(y)=\max_{a\in\mathcal A(y)}\left[r(y,a)+\sum_{y'}\mathcal P(y'\mid y,a)Z_{s+1}(y')\right],
-\qquad s=t+d-1,\ldots,t.
+Z_s(y)=\max_{a\in\mathcal A(y)}\left[r(y,a)+\sum_{y'}\mathcal P(y'\mid y,a)Z_{s+1}(y')\right]
 $$
 
-Choose a maximizing action at the root. Within the searched portion, this exact recursion includes every feasible action and every successor with positive probability. An approximate leaf value can still make the root choice wrong.
+for $s=t+d-1,\ldots,t$. Choose a maximizing action at the root. Within the searched portion, this exact recursion includes every feasible action and every successor with positive probability. An approximate leaf value can still make the root choice wrong.
 
 ### A zero cutoff value can remove the reason to begin
 
@@ -338,6 +378,17 @@ It chooses wait. The real system then reaches $(2,0)$, where one remaining decis
 
 Searching two decisions reaches the actual endpoint and recovers the correct choice. Keeping depth one but using $W_2=(0,7,10)^\top$ also gives the correct root scores. Both methods account for the unsearched benefit; simply replanning later cannot undo the lost first period. With arbitrary cutoff approximations, a deeper search need not improve the actual policy.
 
+**How accurate must the leaf values be to choose work?** Subtract the wait score from the work score:
+
+$$
+\begin{aligned}
+&-1+0.8W_2(1)+0.2W_2(0)-W_2(0)\\
+&\qquad=-1+0.8[W_2(1)-W_2(0)].
+\end{aligned}
+$$
+
+Working is strictly preferred whenever $W_2(1)-W_2(0)>1/0.8=1.25$. The exact difference is $7$, so even estimates $W_2(1)=4$ and $W_2(0)=2$ preserve the root decision. The third entry $W_2(2)$ is irrelevant at this root because neither first action can reach progress $2$.
+
 ![A depth-one search stops at stage 2, while the real task ends at stage 3. Its cutoff value must represent the unsearched decision and eventual bonus. Changing that value changes the root choice even when the reward and transition model stay the same.](../assets/notes/search-cutoff-vs-deadline.svg){#fig-search-cutoff-vs-deadline fig-alt="For the two-period job, stage 2 is an artificial depth-one cutoff, not the terminal stage. Zero cutoff values give work score minus 1 and wait score 0; the exact next-stage values give work score 4.6 and wait score 0. The remaining decision and terminal bonus are beyond the cutoff."}
 
 ### Supplementary derivation: how leaf error affects a root decision
@@ -347,25 +398,27 @@ The job example shows that a poor cutoff estimate can reverse the root choice. W
 Suppose at the cutoff $k=t+d$ the approximation satisfies $|W_k(y)-V_k^*(y)|\leq\varepsilon$ for every leaf state reachable in the search. Exact expectation and maximization do not enlarge this uniform error. Indeed, if the next-stage difference is at most $\varepsilon$, each action-score difference is bounded by
 
 $$
-\left|\sum_{y'}\mathcal P(y'\mid y,a)[Z_{s+1}(y')-V_{s+1}^*(y')]\right|
-\leq\sum_{y'}\mathcal P(y'\mid y,a)\varepsilon=\varepsilon.
+\begin{aligned}
+&\left|\sum_{y'}\mathcal P(y'\mid y,a)[Z_{s+1}(y')-V_{s+1}^*(y')]\right|\\
+&\quad\leq\sum_{y'}\mathcal P(y'\mid y,a)|Z_{s+1}(y')-V_{s+1}^*(y')|\\
+&\quad\leq\sum_{y'}\mathcal P(y'\mid y,a)\varepsilon=\varepsilon.
+\end{aligned}
 $$
 
-For any two finite lists, $|\max_a u_a-\max_a v_a|\leq\max_a|u_a-v_a|$, as proved in the [Bellman-operator note](bellman-operators.md#contraction). Applying this inequality backward gives error at most $\varepsilon$ in every root action score.
+The current reward terms cancel. The triangle inequality moves the absolute value inside the sum, and the nonnegative probabilities on reachable successors sum to one. For any two finite lists, $|\max_a u_a-\max_a v_a|\leq\max_a|u_a-v_a|$, as proved in the [Bellman-operator note](bellman-operators.md#contraction). Thus the same $\varepsilon$ bounds the error in the maximized value at stage $s$. Starting with the leaf bound and repeating these two steps backward gives error at most $\varepsilon$ in every root action score.
 
 Write $\widetilde Q_t(x,a)$ for these search scores and $Q_t^*(x,a)$ for the score of taking $a$ and then acting optimally. Let $\widehat a$ maximize $\widetilde Q_t$ and let $a^*$ maximize $Q_t^*$. Then
 
 $$
 \begin{aligned}
-V_t^*(x)-Q_t^*(x,\widehat a)
-&=Q_t^*(x,a^*)-Q_t^*(x,\widehat a)\\
-&\leq [Q_t^*(x,a^*)-\widetilde Q_t(x,a^*)]
- +[\widetilde Q_t(x,\widehat a)-Q_t^*(x,\widehat a)]\\
-&\leq2\varepsilon.
+V_t^*(x)&=Q_t^*(x,a^*)\\
+&\leq\widetilde Q_t(x,a^*)+\varepsilon\\
+&\leq\widetilde Q_t(x,\widehat a)+\varepsilon\\
+&\leq Q_t^*(x,\widehat a)+2\varepsilon.
 \end{aligned}
 $$
 
-The middle omitted difference is nonpositive because $\widehat a$ maximizes the search score. This bounds the loss of the **current action followed by optimal continuation**. It does not by itself bound the return loss of an entire policy that makes additional approximate decisions later. Unlike discounted lookahead, this undiscounted calculation has no factor $\gamma^d$ shrinking the leaf error.
+The first inequality allows the estimate to undervalue the best action. The second uses the maximizing choice $\widehat a$. The third allows the estimate to overvalue the selected action. Subtracting $Q_t^*(x,\widehat a)$ gives the $2\varepsilon$ bound for the **current action followed by optimal continuation**. This one root calculation gives no guarantee about additional approximate decisions later. In this undiscounted calculation there is no factor $\gamma^d$ shrinking the leaf error.
 
 ## Estimate returns with simulated trajectories {#simulation}
 
@@ -373,13 +426,28 @@ Limiting depth reduces how far we search, but each searched decision can still h
 
 Fix the current root $(t,x)$, force a candidate first action $a$, and then follow a fixed stage-Markov **rollout policy** $b=(b_1,\ldots,b_H)$. This policy specifies how to finish each simulated run; it need not be optimal.
 
+**What does this choice of continuation evaluate?** In [one-step lookahead](#lookahead), set the leaf value to $W_{t+1}=V_{t+1}^b$, with $V_{H+1}^b=g$. Before maximizing, the score of $a$ is
+
+$$
+r(x,a)+\sum_{x'}\mathcal P(x'\mid x,a)V_{t+1}^b(x')=Q_t^b(x,a)
+$$
+
+by the policy recursion. The rollout below estimates this score. Its mean describes actual execution if the controller takes $a$ and then follows $b$. A controller that replans at the next state may choose a different continuation.
+
 At each simulated step, draw the next state from $\mathcal P(\cdot\mid x_s,a_s)$. Following the slides, use the known mean reward $c_s=r(x_s,a_s)$ and form
 
 $$
 Y=\sum_{s=t}^{H}c_s+g(x_{H+1}).
 $$
 
-The simulated states and actions are random. Replacing the realized reward by its conditional mean preserves the expected return for this fixed stage-Markov rollout policy: the state-transition law is unchanged, and each expected reward contribution equals $\mathbb E[r(X_s,A_s)]$. It does not assert that the distribution of $Y$ equals the distribution of actual returns. A simulator that correctly samples the joint reward and next state can instead use those sampled rewards.
+The simulated states and actions are random. Replacing the realized reward by its conditional mean preserves the **expected** return here. The rollout policy uses only stage and state, so omitting the realized rewards leaves the distribution of future states and actions unchanged. In the real process, the tower property gives
+
+$$
+\mathbb E[R_s]=\mathbb E\!\left[\mathbb E[R_s\mid H_s,A_s]\right]
+=\mathbb E[r(X_s,A_s)].
+$$
+
+This holds term by term, and both processes give the same expected terminal payoff. The full distributions of returns can still differ. If a policy used a realized reward to select its next action, replacing the reward by its mean could change future decisions. A simulator that samples the joint reward and next state can instead supply the realized rewards.
 
 Run $K$ independent simulations with the same root, forced action, and rollout policy, and average:
 
@@ -387,7 +455,7 @@ $$
 \widehat Q_t^b(x,a)=\frac1K\sum_{j=1}^K Y^{(j)}.
 $$
 
-Here $Q_t^b(x,a)$ denotes the expected return of taking $a$ first and following $b$ afterward. Independent bounded runs and the law of large numbers give $\widehat Q_t^b(x,a)\to Q_t^b(x,a)$ as $K\to\infty$. This estimates the specified policy's continuation, **not automatically the optimal continuation**. A finite average also has sampling error.
+Each run has mean $Q_t^b(x,a)$, the expected return of taking $a$ first and following $b$ afterward. By linearity the average also has this mean. Independence makes its variance $\operatorname{Var}(Y)/K$. Since the runs are independent, identically distributed and bounded, the law of large numbers gives $\widehat Q_t^b(x,a)\to Q_t^b(x,a)$ almost surely as $K\to\infty$. Even an exact estimate evaluates the specified continuation $b$.
 
 For the job, force work first and let $b$ work whenever the job is unfinished. From initial progress $0$, this means two attempts. Both succeed with probability $0.64$, giving return $8$; all other outcomes give return $-2$. Therefore
 
@@ -433,15 +501,23 @@ In a successful two-attempt job simulation, the terminal value is $Y_3=10$, the 
 For a visited decision node $n$ in the stored tree, at stage $s$ with selected action $a$, update
 
 $$
-N(n,a)\leftarrow N(n,a)+1,
-\qquad
-\overline Q(n,a)\leftarrow\overline Q(n,a)
+\begin{aligned}
+N(n,a)&\leftarrow N(n,a)+1,\\
+\overline Q(n,a)&\leftarrow\overline Q(n,a)
  +\frac{Y_s-\overline Q(n,a)}{N(n,a)}.
+\end{aligned}
 $$
 
 The denominator uses the **new** count. For the first visit, initialize the mean to the first return. If the old count is $j$ and mean is $M$, the new mean is $(jM+Y_s)/(j+1)=M+(Y_s-M)/(j+1)$, which explains the update. “Back up” here means passing returns to preceding tree nodes and updating averages; it is not neural-network gradient backpropagation.
 
-The next illustration makes this update concrete. Both decision nodes are already stored. Suppose three earlier simulations succeeded on the first work attempt and failed on the second; now add one simulation in which both attempts succeed. The same simulation contributes different remaining returns to the two nodes.
+Suppose three earlier simulations succeeded on the first work attempt and failed on the second. Each contributed $-2$ at the root and $-1$ at the stage-2 node. Add one simulation in which both attempts succeed. The new means for work at the two stored nodes are
+
+$$
+\begin{aligned}
+\text{Root:}\quad &-2+\frac{8-(-2)}{4}=0.5,\\
+\text{Stage 2:}\quad &-1+\frac{9-(-1)}{4}=1.5.
+\end{aligned}
+$$
 
 ![The terminal payoff is counted once. The stage-2 node backs up return 9 and the root backs up return 8; each selected action updates its own mean using the new visit count.](../assets/notes/mcts-return-backup.svg){#fig-mcts-return-backup fig-alt="A successful job path goes from progress 0 to 1 to 2, with rewards minus 1 and minus 1 and terminal payoff 10. Backward returns are 10 at the terminal, 9 at stage 2, and 8 at the root. Starting from three visits and means minus 2 at the root and minus 1 at stage 2, this simulation gives four visits and means 0.5 and 1.5 respectively."}
 
@@ -476,6 +552,19 @@ Search addresses the cost of computing decisions for every state. Storing the re
 5. If a depth-one search uses $W_2=0$, why does replanning at stage $2$ fail to recover the optimal initial return? What would an informative $W_2$ need to represent?
 6. What does averaging independent rollouts under a fixed policy estimate? Why does the same explanation not directly establish convergence of adaptive MCTS statistics to $Q^*$?
 7. In a successful job simulation, which returns should update the stage-1 and stage-2 tree nodes? What error would result from backing up the same root total everywhere?
+
+<details>
+<summary>Check your answers</summary>
+
+1. The last action $A_H$ produces $R_H$ and $X_{H+1}$. The payoff $g(X_{H+1})$ is already in the stage-$H$ backup. For the job, stage 1 uses $U_2$, which already includes the possible bonus.
+2. Work gives $-1+0.8(10)+0.2(7)=8.4$. Wait gives $7$. Working now leaves another attempt after a failure, while waiting leaves only one attempt.
+3. The proof averages $B_t(X_t,a)$ using $\rho_t(a\mid H_t)$. Even history-dependent weights sum to one, so the maximum bounds the average. A single sequence of stored maximizers attains the bound simultaneously for every start and successor.
+4. Both strategies finish with probability $0.64$. Feedback avoids one useless work cost with probability $0.2$, raising the return from $4.4$ to $4.6$.
+5. With $W_2=0$, waiting beats work by $1$. After waiting, one attempt cannot complete two units. The leaf estimate needs to value partial progress enough that the prospect of finishing justifies starting now.
+6. The average estimates $Q_t^b(x,a)$ for the specified rollout policy. MCTS changes the continuation as its statistics evolve, so its returns generally lack the fixed distribution used in this law-of-large-numbers argument.
+7. Use $8$ at the root and $9$ at stage 2. Using $8$ at both charges the first cost again when evaluating the remaining return at stage 2.
+
+</details>
 
 This note develops the finite-horizon DP and online-planning material in the [Lecture 5 slides](../materials/slides/DPRL_lec05_finite_horizon_dp_and_online_planning.pdf), through the MCTS discussion. The leaf-error calculation is supplementary reading. The [course resources](../resources.md) provide complementary treatments.
 

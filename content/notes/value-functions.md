@@ -50,7 +50,9 @@ The superscript records which policy generates the trajectory. It does not make 
 
 For a finite horizon, $0\leq\gamma\leq1$ is allowed. At $\gamma=1$, all rewards have equal weight. At $\gamma=0$, only the current reward contributes. For $0<\gamma<1$, a reward $j$ decisions into the future receives weight $\gamma^j$. The discount factor is part of the objective, not an algorithmic step size.
 
-An **episodic task** ends when a terminal state is reached, so $T$ can be random. Here $R_T$ is the final reward and $X_{T+1}$ is terminal. We can represent termination by an absorbing state: a dummy action keeps the process there and all subsequent rewards are zero. The final reward is counted once, and the terminal continuation value is zero. With bounded rewards, finite expected episode length is a sufficient condition for a finite expected undiscounted return. Termination with probability one alone does not ensure finite expected length.
+An **episodic task** ends when a terminal state is reached, so $T$ can be random. Here $R_T$ is the final reward and $X_{T+1}$ is terminal. We can represent termination by an absorbing state: a dummy action keeps the process there and all subsequent rewards are zero. The final reward is counted once, and the terminal continuation value is zero. With bounded rewards, finite expected episode length is a sufficient condition for a finite expected undiscounted return. For a **general time-dependent policy**, almost-sure termination alone need not give finite expected length. For example, from one active state let one action stop and the other keep the process there. At step $t$ choose stop with probability $1/(t+1)$. Then $\Pr(T>n)=\prod_{t=1}^n t/(t+1)=1/(n+1)$ tends to zero, yet $\mathbb E[T]=\sum_{n\ge0}\Pr(T>n)$ diverges.
+
+There is a useful special case. In a finite, time-homogeneous model under a **stationary Markov policy**, almost-sure termination from the start implies finite mean length. Each reachable active state must have a positive-probability path to termination, since getting stuck from any reachable state would contradict the assumption. Finitely many such paths give a common upper bound $m$ on their lengths and a common positive lower bound $p$ on their probabilities. From any surviving state the chance of another $m$ steps without termination is at most $1-p$. By conditioning successively, $\Pr(T>km)\le(1-p)^k$, so the tail sum is at most $m/p$.
 
 A **continuing task** has no final decision time. From time $t$, its discounted return is
 
@@ -121,17 +123,26 @@ $$
 
 At $\gamma=0$, $Q^\pi(x,a)=r(x,a)$. For positive discount, the action value also accounts for future consequences. Choosing the largest immediate reward can therefore differ from choosing the largest action value.
 
-## Deriving the Bellman expectation equations
+## Deriving the Bellman expectation equations {#deriving-the-bellman-expectation-equations}
 
 ### Separate the current reward from the continuation
 
-The return satisfies the pathwise identity
+**Step 1. Split the sum on one realized path.** Pull out the first term and factor one power of $\gamma$ from each later term.
+
+$$
+\begin{aligned}
+\sum_{k=t}^{\infty}\gamma^{k-t}R_k
+ &=R_t+\gamma\sum_{k=t+1}^{\infty}\gamma^{k-(t+1)}R_k .
+\end{aligned}
+$$
+
+Absolute convergence justifies the split. The return satisfies the pathwise identity
 
 $$
 G_t^\pi=R_t+\gamma G_{t+1}^\pi.
 $$
 
-Start the stationary model in state $x$ and follow a stationary Markov policy. If the next state is $x'$, the expected return from the next decision is $V^\pi(x')$. This follows from the Markov property of the environment and the policy: the continuation uses the same model and action rule, and does not need the earlier history.
+**Step 2. Replace the continuation by its conditional mean.** Start the stationary model in state $x$ and follow a stationary Markov policy. If the next state is $x'$, the expected return from the next decision is $V^\pi(x')$. This follows from the Markov property of the environment and the policy: the continuation uses the same model and action rule, and does not need the earlier history.
 
 The **tower property** says that averaging a conditional mean gives the original mean: $\mathbb E[\mathbb E[Y\mid Z]]=\mathbb E[Y]$ for an integrable random variable $Y$ and information $Z$. Using it here gives
 
@@ -146,6 +157,8 @@ V^\pi(x)
 $$
 
 We replace a random future return by its conditional mean and then average over the next state. We are not claiming that the realized future return always equals that mean.
+
+**Step 3. Write out the two averages.** Under the experiment starting at $x$, the probability of first drawing $a$ and then reaching $x'$ is $\pi(a\mid x)\mathcal P(x'\mid x,a)$. For example, an action drawn with probability $0.4$ followed by a transition of probability $0.3$ contributes mass $0.12$. Other actions can also reach $x'$, so we sum their contributions.
 
 The first term averages the rewards of the policy's available actions. The second averages over an action and then a transition. Therefore
 
@@ -182,7 +195,7 @@ $V^\pi$ and $r^\pi$ are column vectors in a chosen state order. Matrix rows inde
 
 ### The current action is fixed in the action-value equation
 
-For $Q^\pi(x,a)$, take the specified action $a$ first. The current action is fixed; we average its immediate reward and its next-state continuation:
+**Which averages disappear?** For $Q^\pi(x,a)$, take the specified action $a$ first. The current action is fixed; we average its immediate reward and its next-state continuation:
 
 $$
 Q^\pi(x,a)=r(x,a)+\gamma\sum_{x'}\mathcal P(x'\mid x,a)V^\pi(x').
@@ -211,6 +224,8 @@ Consider three states $x_0,x_1,x_2$ and discount $\gamma=0.9$. Only $x_0$ offers
 | $x_2$ | Sole action | $2$ | $1$ to $x_0$ |
 
 These are state names, not decision-time indices. Taking $a_1$ at $x_0$ gives reward zero even when the next state is $x_1$. The reward $7$ is obtained on the subsequent action at $x_1$.
+
+**Practice with a randomized policy.** Suppose the probabilities at $x_0$ are $(0.2,0.8)$ in action order $(a_1,a_2)$. Then $r^\pi(x_0)=0.2(0)+0.8(2)=1.6$. In state order $(x_0,x_1,x_2)$ the transition row is $0.2(0,0.8,0.2)+0.8(0,0,1)=(0,0.16,0.84)$. The probability of taking $a_1$ and the conditional probability of reaching $x_1$ given $a_1$ enter as a product.
 
 Let $\pi_1$ choose $a_1$ on every visit to $x_0$, and let $\pi_2$ choose $a_2$ on every visit. Both take the sole available action elsewhere. In state order $(x_0,x_1,x_2)$,
 
@@ -320,6 +335,15 @@ $$
 $\max$ returns the largest numerical value; $\operatorname*{argmax}$ returns the set of actions achieving it. Selecting one maximizing action at each state defines a deterministic stationary rule, with ties resolved consistently.
 
 The same construction defines a **greedy policy** for any candidate $V$ or $Q$, without an optimality superscript. It is greedy with respect to those continuation values, rather than immediate rewards alone. With $V^*$ or $Q^*$, the values already account for the full future, so one local comparison is sufficient. With an arbitrary candidate, that comparison need not produce an optimal policy. In particular, $Q^\pi$ assumes continuation under $\pi$; changing actions on every later visit changes the policy being evaluated.
+
+**Check your understanding.** Starting from $x_0$ under $\pi_2$, is the quantity $Q^{\pi_2}(x_0,a_1)$ defined? Now force $a_1$ once at $x_0$, then follow $\pi_2$. What two values can a single observation of $R_1+\gamma V^{\pi_2}(X_2)$ take? Why can it differ from the action value even if the value table is exact?
+
+<details>
+<summary>Check your answers</summary>
+
+Force $a_1$ on the first decision and then use $\pi_2$. One observation is either $0+0.9(25)=22.5$ or $0+0.9(20)=18$, depending on the successor. Their weighted average $0.8(22.5)+0.2(18)=21.6$ is the action value. The action has probability zero under $\pi_2$, so data from that policy alone never show this transition from $x_0$. This is the coverage issue in [Lecture 8](learning-from-experience.md#tabular-convergence).
+
+</details>
 
 This note accompanies the [Lecture 2 slides](../materials/slides/DPRL_lec02_value_functions_and_bellman_equations_post.pdf). The worked model and notation follow the classroom presentation.
 

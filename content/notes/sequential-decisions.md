@@ -37,6 +37,12 @@ $$
 
 where $(h_1,h_2,h_3)=(2,3,1)$. Producing $a$ items earns $p_ta$, where $(p_1,p_2,p_3)=(31,47,14)$, and leaves $x-h_ta$ units for later products.
 
+**Why is the remaining resource enough?** At the start of stage $t$, two different production plans that leave the same $x$ allow exactly the same remaining quantities and profits. Past profit has already been earned. Define $V_t(x)$ as the best *remaining* profit, with $V_4(x)=0$. The slides use $S_t$ for this state. Here we use $X_t$, as in the later lectures. For any feasible first quantity $a$, the subsequent decisions earn at most $V_{t+1}(x-h_ta)$. That amount is attainable by choosing the best continuation for the smaller problem. Taking the best first quantity therefore gives
+
+$$
+V_t(x)=\max_{a\in\mathcal A_t(x)}\{p_ta+V_{t+1}(x-h_ta)\}.
+$$
+
 For the last product, all remaining resource can be used at a profit of 14 per unit. With four units available before product 2, producing no product 2 leaves a profit of $4\times14=56$; producing one gives $47+14=61$. Before product 1, the three feasible choices therefore give
 
 $$
@@ -51,6 +57,21 @@ $$
 In the middle row, producing one item of product 1 leaves two resource units. These cannot produce an item of product 2, but they can produce two items of product 3, earning another $28$.
 
 The optimal quantities are $(2,0,0)$, with total profit 62. The important idea is the reasoning: compare the profit from an action **together with the best use of what remains**. Working backward makes that later contribution available when an earlier decision is evaluated. Here the model is deterministic and known, so we can calculate every consequence in advance.
+
+**Check the row for three units on slide 25.** Slide 23 gives $V_2(3)=47$. Starting with three units, skipping product 1 earns $0+V_2(3)=47$. Producing one earns $31+V_2(1)=45$. The correct entry is $V_1(3)=47$ with $a_1=0$, correcting the highlighted choice and value on slide 25. The solution for the original four units is unchanged.
+
+**What changes when resource use is random?** In the second example on slides 26–28 the manager chooses one product at a time. Product X earns 14 and consumes one unit with probability $0.8$ or two with probability $0.2$. Product Y uses three units and earns either 31 or 47 with equal probability, a mean of 39. Follow the diagram on slide 27. Y requires at least three units. Starting X with one unit earns 14 and ends production, so no negative resource state is needed.
+
+Let $U(x)$ denote the optimal expected profit from $x$ units, with $U(0)=0$. Each action reduces the stock by at least one, so there can be at most four decisions. For X with $x\ge2$, the two possible next stocks give the score $14+0.8U(x-1)+0.2U(x-2)$. For Y, only the profit is random and the score is $39+U(x-3)$.
+
+| Stock | Start with X | Start with Y | Best expected profit |
+|---:|---:|---:|---:|
+| 1 | 14 | unavailable | 14 |
+| 2 | $14+0.8(14)=25.2$ | unavailable | 25.2 |
+| 3 | $14+0.8(25.2)+0.2(14)=36.96$ | 39 | 39 |
+| 4 | $14+0.8(39)+0.2(25.2)=50.24$ | $39+14=53$ | 53 |
+
+Notice the two different continuations in the last X score. After using one unit we can choose Y. After using two units we must choose X. We average **after** allowing the future decision to respond to the realized stock. In the first example the stage identified which products remained. Here the menu and outcome law depend only on stock, so a single table indexed by stock suffices.
 
 ## The agent–environment interaction
 
@@ -79,6 +100,17 @@ A trajectory records what happened in one run. A model describes what could happ
 ## What should a state contain?
 
 A state should summarize the past information needed to predict the next outcome after an action is chosen. This requirement is the **Markov property**: given the current state and action, earlier history provides no further information about the joint distribution of the next state and reward.
+
+Write $H_t=(X_1,A_1,R_1,\ldots,X_t)$ for everything observed before choosing $A_t$. For every possible reward set $B$ and next state $x'$ in a finite model, the condition reads
+
+$$
+\begin{aligned}
+\Pr(R_t\in B,X_{t+1}=x'\mid H_t,A_t)
+  &= \Pr(R_t\in B,X_{t+1}=x'\mid X_t,A_t).
+\end{aligned}
+$$
+
+This equality compares histories at a fixed time. **Time homogeneity** is a separate assumption that the outcome law for a given state and action also stays the same across times.
 
 A **Markov decision process (MDP)** is a model with this property, specifying states, available actions, transitions, and rewards. Together with a criterion for combining rewards, it defines the decision problem.
 
@@ -127,6 +159,8 @@ A_t\sim\pi(\cdot\mid X_t),\qquad
 \sum_{a\in\mathcal A(x)}\pi(a\mid x)=1.
 $$
 
+**Reading a probability vector.** In the example on slide 73 the sentence and the displayed cases reverse the two probabilities. Following the sentence and using action order $(a_1,a_2)$, write $\pi(\cdot\mid x_1)=(0.2,0.8)$. In 100 independent draws at $x_1$ the expected counts are 20 and 80. A realized action is one of the two labels, not the probability vector.
+
 “Markov” means the rule uses the current state rather than the full history; “stationary” means the same rule applies at every time. A deterministic rule is a special case of a stochastic policy, assigning probability one to its chosen action.
 
 More generally, a policy can depend on time and on the observed history, including past rewards. A Markov environment does not force the agent to use a Markov policy. We will later establish when a stationary Markov policy is sufficient for optimality.
@@ -156,6 +190,15 @@ Planning and learning can also be combined. Even with a known simulator, learnin
 A bandit problem isolates this information tradeoff by removing controlled state transitions. In a contextual bandit, the agent observes a context, chooses an action, and receives its reward, while its action does not control the future context process. In an MDP, an action can change the next state and therefore future opportunities as well. In both settings, the agent typically observes the reward of its chosen action without seeing what other actions would have earned. This feedback limitation is distinct from an action's effect on future states.
 
 Language-model training provides another application discussed in Lecture 1: generated text can be treated as a sequence of actions, with rewards evaluating a response. The details of the state and reward model depend on the task. The common question remains how a sequence of decisions should be guided by its eventual outcomes.
+
+**Check your understanding.** Two warehouses both hold four units now. One expects a delivery of six units tomorrow, the other none. Can the same stock level represent both warehouses? If the environment is Markov, must the agent use a stationary policy?
+
+<details>
+<summary>Check your answers</summary>
+
+If the outstanding order changes tomorrow's stock distribution at a fixed current order, the two histories give different predictions. Include the pending delivery in the state. A policy can still depend on time or history. For example, a manager with a deadline may change the order quantity near closing even if the storage and delivery rules stay fixed.
+
+</details>
 
 The model gives us states, actions, outcomes, and an objective. To compare policies, we now need a way to assign a numerical value to the future they generate.
 

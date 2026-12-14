@@ -30,7 +30,7 @@ website:
     collapse-level: 1
     contents:
     - notes/index.md
-    - section: Chapters
+    - section: Dynamic programming
       contents:
       - notes/sequential-decisions.md
       - notes/value-functions.md
@@ -38,6 +38,13 @@ website:
       - notes/value-and-policy-iteration.md
       - notes/finite-horizon-dp-and-online-planning.md
       - notes/function-approximation-and-lsvi.md
+    - section: Reinforcement learning
+      contents:
+      - notes/learning-from-experience.md
+      - notes/q-learning-to-dqn.md
+      - notes/linear-bandits.md
+      - notes/linear-mdps-and-policy-gradients.md
+      - notes/reinforce-and-ppo.md
   page-footer:
     left: Dynamic Programming and Reinforcement Learning · Fall 2026
     right: Tsinghua University
