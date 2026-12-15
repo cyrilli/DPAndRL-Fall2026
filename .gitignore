@@ -2,6 +2,7 @@
 .env*
 *.zip
 !content/materials/assignments/assignment-01/student-materials.zip
+!content/materials/assignments/assignment-02/student-materials.zip
 .tools/
 dist/
 __pycache__/

@@ -399,6 +399,31 @@ body.course-resources {
   }
   /* Keep absolutely positioned KaTeX accessibility text inside the scrollable table. */
   body.course-notes main.content section table { position: relative; }
+
+  /* Keep each assignment's links and deadline together on narrow screens. */
+  body.course-assignments {
+    main.content > table, #learning-goals > table {
+      colgroup { display: none; }
+      thead { @include visually-hidden(); }
+      tbody { display: block; }
+      tbody tr {
+        display: grid;
+        padding: .75rem 0;
+        border-bottom: 1px solid var(--course-rule);
+      }
+      tbody tr td {
+        padding: .15rem 0;
+        border: 0;
+      }
+      td:first-child { font-weight: 600; }
+    }
+    main.content > table tbody td:last-child::before { content: "Due "; }
+    #learning-goals > table {
+      tbody tr { grid-template-columns: 1fr auto; column-gap: .75rem; }
+      td:nth-child(2)::after { content: " pts"; }
+      td:last-child { grid-column: 1 / -1; }
+    }
+  }
 }
 
 @media print {
